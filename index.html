@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action Combat Arena</title>
+    <style>
+        body { background-color: #0b0f19; color: #f8fafc; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 10px; margin: 0; user-select: none; }
+        .stats-bar { background-color: #1e293b; padding: 12px; border-radius: 8px; display: flex; justify-content: space-around; font-weight: bold; width: 100%; max-width: 600px; box-sizing: border-box; border: 1px solid #334155; margin-bottom: 15px; }
+        .arena-box { max-width: 600px; width: 100%; background: linear-gradient(145deg, #1e293b, #0f172a); border: 2px solid #334155; border-radius: 16px; padding: 25px; box-sizing: border-box; text-align: center; }
+        .enemy-sprite { font-size: 80px; margin: 20px 0; height: 100px; display: flex; align-items: center; justify-content: center; transition: transform 0.05s ease; }
+        .hp-container { background-color: #475569; height: 20px; border-radius: 10px; overflow: hidden; margin: 15px 0; border: 1px solid #0f172a; }
+        .hp-fill { background: linear-gradient(90deg, #ef4444, #b91c1c); height: 100%; width: 100%; transition: width 0.05s ease; }
+        .action-btn { background: linear-gradient(180deg, #dc2626, #991b1b); color: white; border: none; padding: 20px; font-size: 22px; font-weight: bold; border-radius: 12px; cursor: pointer; width: 100%; box-shadow: 0 6px 12px rgba(0,0,0,0.3); border: 1px solid #ef4444; }
+        .action-btn:active { transform: scale(0.98); filter: brightness(1.2); }
+        .shop-box { margin-top: 20px; padding-top: 20px; border-top: 1px solid #334155; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .shop-btn { background: linear-gradient(180deg, #10b981, #047857); color: white; border: none; padding: 12px; font-size: 14px; font-weight: bold; border-radius: 8px; cursor: pointer; border: 1px solid #34d399; }
+        .shop-btn:hover { filter: brightness(1.1); }
+    </style>
+</head>
+<body>
+
+<div class="stats-bar">
+    <div>🪙 Gold: <span id="goldTxt" style="color: #f59e0b;">0</span></div>
+    <div>⚔️ Atk Power: <span id="atkTxt">1</span></div>
+    <div>⚡ Auto-Speed: <span id="cpsTxt">0/s</span></div>
+</div>
+
+<div class="arena-box">
+    <div id="stageTxt" style="font-size: 14px; color: #94a3b8; font-weight: bold; letter-spacing: 1px;">STAGE 1</div>
+    
+    <!-- PURE VISUAL COMBAT METERS -->
+    <div class="enemy-sprite" id="enemyEmoji">👺</div>
+    
+    <div class="hp-container">
+        <div class="hp-fill" id="hpBar"></div>
+    </div>
+    
+    <button class="action-btn" onclick="dealDamage()">HIT ENEMY</button>
+
+    <!-- AUTOMATION SHOP -->
+    <div class="shop-box">
+        <button class="shop-btn" onclick="buyUpgrade('atk')">💪 +1 Weapon ATK<br>(Cost: <span id="costAtk">15</span> 🪙)</button>
+        <button class="shop-btn" onclick="buyUpgrade('auto')">⚡ +1 Auto-Swing<br>(Cost: <span id="costAuto">25</span> 🪙)</button>
+    </div>
+</div>
+
+<script>
+    // Visual Target Sprites
+    const enemySprites = ["👺", "👹", "👾", "👽", "👻", "🕷️", "🦂", "🐉"];
+    
+    // Core Math Counters
+    let gold = 0;
+    let atkPower = 1;
+    let autoClicks = 0;
+    let stage = 1;
+    
+    let maxHp = 10;
+    let currentHp = 10;
+
+    let atkCost = 15;
+    let autoCost = 25;
+
+    function dealDamage() {
+        currentHp -= atkPower;
+        
+        // Trigger visual hit-impact shake effect
+        const sprite = document.getElementById("enemyEmoji");
+        sprite.style.transform = "scale(0.8) rotate(5deg)";
+        setTimeout(() => { sprite.style.transform = "scale(1) rotate(0deg)"; }, 50);
+
+        // Death loop logic (Instant reset to next enemy target)
+        if (currentHp <= 0) {
+            gold += stage * 2;
+            stage++;
+            maxHp = Math.round(10 * Math.pow(1.15, stage));
+            currentHp = maxHp;
+            
+            // Cycle randomized creature graphics
+            document.getElementById("enemyEmoji").innerText = enemySprites[Math.floor(Math.random() * enemySprites.length)];
+        }
+        updateInterface();
+    }
+
+    function buyUpgrade(type) {
+        if (type === 'atk' && gold >= atkCost) {
+            gold -= atkCost;
+            atkPower += 1;
+            atkCost = Math.round(atkCost * 1.5);
+        } else if (type === 'auto' && gold >= autoCost) {
+            gold -= autoCost;
+            autoClicks += 1;
+            autoCost = Math.round(autoCost * 1.6);
+        }
+        updateInterface();
+    }
+
+    function updateInterface() {
+        document.getElementById("goldTxt").innerText = gold;
+        document.getElementById("atkTxt").innerText = atkPower;
+        document.getElementById("cpsTxt").innerText = autoClicks + "/s";
+        document.getElementById("stageTxt").innerText = "STAGE " + stage;
+        
+        // Percent meter configuration 
+        const pct = Math.max(0, (currentHp / maxHp) * 100);
+        document.getElementById("hpBar").style.width = pct + "%";
+        
+        document.getElementById("costAtk").innerText = atkCost;
+        document.getElementById("costAuto").innerText = autoCost;
+    }
+
+    // Engine loop driving automated background attack frequencies
+    setInterval(() => {
+        if (autoClicks > 0) {
+            currentHp -= autoClicks;
+            if (currentHp <= 0) {
+                gold += stage * 2;
+                stage++;
+                maxHp = Math.round(10 * Math.pow(1.15, stage));
+                currentHp = maxHp;
+                document.getElementById("enemyEmoji").innerText = enemySprites[Math.floor(Math.random() * enemySprites.length)];
+            }
+            updateInterface();
+        }
+    }, 100); // Ticks background checks at 10hz speed
+</script>
+
+</body>
+</html>
